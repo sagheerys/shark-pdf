@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shark PDF</title>
+    <meta name="theme-color" content="#1e40af">
+    <link rel="icon" type="image/svg+xml" href="./app-icon-simple.svg">
+    <link rel="icon" type="image/x-icon" href="./icon.ico">
+    <link rel="stylesheet" href="./style.css">
+    <script src="./translations.js"></script>
+    <style>
+        @font-face {
+            font-family: 'Cairo';
+            src: url('./fonts/Cairo-Regular.ttf') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'Cairo';
+            src: url('./fonts/Cairo-SemiBold.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'Cairo';
+            src: url('./fonts/Cairo-Bold.ttf') format('truetype');
+            font-weight: 700;
+            font-style: normal;
+        }
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #ffffff;
+            font-family: 'Cairo', sans-serif;
+        }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: #3b82f6; cursor: pointer; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 5px rgba(59, 130, 246, 0.5); transition: transform 0.2s ease-in-out; }
+        input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+        input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #3b82f6; cursor: pointer; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 5px rgba(59, 130, 246, 0.5); transition: transform 0.2s ease-in-out; }
+        input[type="range"]:active::-moz-range-thumb { transform: scale(1.2); }
+        
+        html.grabbing, html.grabbing * {
+            cursor: grabbing !important;
+        }
+        #compress-file-list {
+            height: 13.5rem; 
+            overflow-y: auto;
+        }
+        #merge-file-list, #convert-file-list {
+            height: calc((4rem + 0.5rem) * 5); 
+            overflow-y: auto;
+        }
+
+        #compress-process-view > .border-t {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+        }
+        #compress-process-view > #compress-status-area {
+            margin-top: 0.5rem;
+            min-height: 2.5rem;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalZoomIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .tool-panel {
+            display: none;
+            width: 100%;
+        }
+        .tool-panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .modal-overlay.active {
+            display: flex;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+        .modal-overlay.active .modal {
+            animation: modalZoomIn 0.3s ease-out;
+        }
+        .loader {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: conic-gradient(#0000 10%, #3b82f6);
+            -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 0);
+            mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 0);
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .form-radio {
+            -webkit-appearance: none;
+            appearance: none;
+            background-color: #fff;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 0.15em solid #d1d5db; /* gray-300 */
+            border-radius: 50%;
+            transform: translateY(-0.075em);
+            display: grid;
+            place-content: center;
+        }
+        .form-radio::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            border-radius: 50%;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #3b82f6;
+        }
+        .form-radio:checked::before {
+            transform: scale(1);
+        }
+        .form-radio:checked {
+            border-color: #3b82f6;
+        }
+        .view-btn { padding: 0.25rem; border-radius: 0.25rem; color: #6b7280; }
+        .view-btn:hover { background-color: #f3f4f6; color: #1f2937; }
+        .view-btn.active { background-color: #3b82f6; color: white; }
+
+        li.group .actions-container {
+            display: flex;
+            margin-left: auto;
+        }
+
+        ul.grid-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+        ul.grid-view > li {
+            margin-top: 0;
+        }
+        #convert-file-list:not(.grid-view) li + li,
+        #merge-file-list:not(.grid-view) li + li {
+            margin-top: 0.5rem;
+        }
+
+        ul.grid-view li.group {
+            flex-direction: column;
+            padding: 0.5rem;
+            height: 150px;
+        }
+        ul.grid-view li.group .w-16 {
+            width: 100%;
+            height: 65%;
+            margin-bottom: 0.5rem;
+        }
+        ul.grid-view li.group .drag-handle { display: none; }
+        ul.grid-view li.group .file-name-size {
+            white-space: normal;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            font-size: 0.75rem;
+            text-align: center;
+            line-height: 1;
+            height: auto;
+            min-height: 2rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            word-break: break-word;
+        }
+        ul.grid-view li.group .actions-container { display: block; }
+        ul.grid-view li.group .remove-file-btn {
+            position: absolute;
+            top: 0.1rem;
+            left: 0.1rem;
+        }
+        ul.grid-view li.group .rotate-btn {
+            position: absolute;
+            top: 0.1rem;
+            right: 0.1rem;
+        }
+        .multi-page-badge {
+            position: absolute;
+            top: -0.4rem;
+            right: -0.4rem;
+            background-color: #3b82f6; /* primary color */
+            color: white;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 9999px; /* pill shape */
+            border: 2px solid white;
+            line-height: 1.2;
+        }
+        /* --- تعديل موضع شارة عدد الصفحات في عرض الشبكة --- */
+        /* --- Adjusting the position of the page count badge in grid view --- */
+        ul.grid-view .multi-page-badge {
+            top: 0.25rem; /* To place it at the top */
+            left: 50%;
+            right: auto;
+            transform: translateX(-50%); /* To center it horizontally only */
+            font-size: 0.75rem;
+        }
+        /* --- Top navigation bar styles for small devices --- */
+        .size-toggle-btn {
+            position: relative;
+            width: 52px;
+            height: 28px;
+            background-color: rgba(255, 255, 255, 0.25);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .size-toggle-btn:hover {
+            background-color: rgba(255, 255, 255, 0.35);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        .size-toggle-btn::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 22px;
+            height: 22px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        .size-toggle-btn.compact::before {
+            transform: translateX(-26px);
+            background-color: #60a5fa;
+        }
+        
+        /* --- Compact Mode Styles --- */
+        body.compact-mode {
+            font-size: 0.85rem; /* Reduce general font size */
+        }
+        
+        /* Shrink the sidebar */
+        body.compact-mode aside {
+            width: 14rem; /* from 16rem to 14rem */
+            padding: 1rem; /* from 1.5rem to 1rem */
+        }
+        
+        /* Shrink and align the gear icon */
+        body.compact-mode aside #eHzArbOsXNt1 {
+            width: 3rem; /* Larger size for the new icon in compact mode */
+            height: 3rem;
+        }
+        
+        body.compact-mode aside .flex.items-center.gap-2 {
+            gap: 0.25rem; /* Appropriate spacing */
+            margin-bottom: 1.5rem; /* Reduce bottom margin */
+        }
+        
+        body.compact-mode aside h1 {
+            font-size: 1.5rem; /* Larger size to fit the icon */
+            margin-bottom: 0; /* Remove bottom margin as it's now in the container */
+        }
+        
+        body.compact-mode aside .nav-link {
+            padding: 0.5rem; /* from 0.75rem to 0.5rem */
+            gap: 0.5rem; /* from 0.75rem to 0.5rem */
+        }
+        
+        body.compact-mode aside .nav-link svg {
+            width: 1.25rem; /* from 1.75rem to 1.25rem */
+            height: 1.25rem;
+        }
+        
+        body.compact-mode aside .nav-link span {
+            font-size: 0.9rem; /* from 1.125rem to 0.9rem */
+        }
+        
+        /* تصغير منطقة المحتوى الرئيسي */
+        body.compact-mode main {
+            padding: 1rem; /* من 1.5rem إلى 1rem */
+        }
+        
+        /* Shrink titles */
+        body.compact-mode h2 {
+            font-size: 1.25rem; /* from 1.875rem to 1.25rem */
+        }
+        
+        body.compact-mode h3 {
+            font-size: 1rem; /* from 1.25rem to 1rem */
+        }
+        
+        /* Slightly enlarge tool titles in compact mode */
+        body.compact-mode #compress-tool h2,
+        body.compact-mode #convert-tool h2,
+        body.compact-mode #merge-tool h2 {
+            font-size: 1.5rem; /* Slight enlargement for required titles */
+        }
+        /* Shrink buttons */
+        body.compact-mode .btn, 
+        body.compact-mode button {
+            padding: 0.375rem 0.75rem; /* Reduce padding */
+            font-size: 0.8rem; /* Reduce text size */
+        }
+        
+        body.compact-mode .view-btn {
+            padding: 0.125rem; /* from 0.25rem to 0.125rem */
+        }
+        
+        body.compact-mode .view-btn svg {
+            width: 0.9rem; /* from 1rem to 0.9rem */
+            height: 0.9rem;
+        }
+        /* Ensure close buttons remain readable in compact mode */
+        body.compact-mode #close-settings-modal-btn,
+        body.compact-mode #close-about-modal-btn,
+        body.compact-mode #close-edit-modal-btn,
+        body.compact-mode #close-welcome-btn {
+            font-size: 2.25rem; /* Approximately text-5xl (36px) */
+            line-height: 1;
+            padding: 0.125rem; /* A little space around the icon */
+        }
+        
+        /* Shrink file lists */
+        body.compact-mode .file-list {
+            gap: 0.25rem; /* from 0.5rem to 0.25rem */
+        }
+        
+        body.compact-mode .file-list li {
+            padding: 0.375rem 0.5rem; /* Reduce padding */
+            min-height: 2.5rem; /* from 3rem to 2.5rem */
+        }
+        
+        body.compact-mode .file-name-size {
+            font-size: 0.75rem; /* from 0.875rem to 0.75rem */
+        }
+        
+        body.compact-mode .actions-container button {
+            width: 1.75rem; /* from 2rem to 1.75rem */
+            height: 1.75rem;
+        }
+        
+        body.compact-mode .actions-container button svg {
+            width: 0.75rem; /* from 0.875rem to 0.75rem */
+            height: 0.75rem;
+        }
+        
+        /* Align edit icon with close icon in compact mode */
+        body.compact-mode .actions-container .rotate-btn {
+            padding: 0.25rem; /* Equal padding */
+        }
+        
+        body.compact-mode .actions-container .rotate-btn svg {
+            width: 0.9rem; /* Size matching the close icon */
+            height: 0.9rem;
+        }
+        
+        /* Enlarge the close button (×) in compact mode */
+        body.compact-mode .actions-container .remove-file-btn {
+            font-size: 1.5rem; /* Slightly larger than text-xl */
+            line-height: 1;
+            padding: 0.125rem 0.375rem;
+        }
+        
+        /* Shrink file previews */
+        body.compact-mode .preview-container {
+            width: 3rem; /* from 4rem to 3rem */
+            height: 3rem;
+        }
+        
+        body.compact-mode .multi-page-badge {
+            font-size: 0.625rem; /* from 0.75rem to 0.625rem */
+            padding: 0.125rem 0.25rem; /* Reduce padding */
+        }
+        
+        /* Shrink grid view */
+        body.compact-mode ul.grid-view {
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); /* from 120px to 90px */
+            gap: 0.5rem; /* from 1rem to 0.5rem */
+        }
+        
+        body.compact-mode ul.grid-view .preview-container {
+            width: 2.5rem; /* من 3.5rem إلى 2.5rem */
+            height: 2.5rem;
+        }
+        
+        body.compact-mode ul.grid-view .file-name-size {
+            font-size: 0.625rem; /* from 0.75rem to 0.625rem */
+        }
+        
+        /* Shrink modals */
+        body.compact-mode .modal-content {
+            max-width: 24rem; /* from 32rem to 24rem */
+            padding: 1rem; /* from 1.5rem to 1rem */
+        }
+        
+        body.compact-mode .modal h3 {
+            font-size: 1rem; /* from 1.25rem to 1rem */
+        }
+        
+        body.compact-mode .modal p {
+            font-size: 0.75rem; /* from 0.875rem to 0.75rem */
+        }
+        
+        /* Shrink controls */
+        body.compact-mode input[type="range"] {
+            height: 0.375rem; /* from 0.5rem to 0.375rem */
+        }
+        
+        body.compact-mode input[type="range"]::-webkit-slider-thumb {
+            width: 14px; /* from 20px to 14px */
+            height: 14px;
+        }
+        
+        body.compact-mode input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+        }
+        
+        /* Shrink option lists */
+        body.compact-mode .radio-option {
+            padding: 0.375rem 0.5rem; /* Reduce padding */
+        }
+        
+        body.compact-mode .form-radio {
+            width: 0.875rem; /* from 1.15em to 0.875rem */
+            height: 0.875rem;
+        }
+        
+        body.compact-mode .form-radio::before {
+            width: 0.5rem; /* from 0.65em to 0.5rem */
+            height: 0.5rem;
+        }
+        
+        /* Shrink progress bars */
+        body.compact-mode .progress-container {
+            height: 0.375rem; /* from 0.5rem to 0.375rem */
+        }
+        
+        /* Shrink drag and drop elements */
+        body.compact-mode .upload-area {
+            padding: 1.5rem; /* from 2rem to 1.5rem */
+        }
+        
+        body.compact-mode .upload-area svg {
+            width: 2.5rem; /* from 3rem to 2.5rem */
+            height: 2.5rem;
+        }
+        
+        body.compact-mode .upload-area p {
+            font-size: 0.875rem; /* Reduce text size */
+        }
+        
+        /* Shrink fixed-height lists */
+        body.compact-mode #compress-file-list {
+            height: 10rem; /* from 13.5rem to 10rem */
+        }
+        
+        body.compact-mode #convert-file-list,
+        body.compact-mode #merge-file-list {
+            height: 16rem; /* Increase from 8rem to 16rem to show 4 files */
+        }
+        
+        /* Shrink upload area */
+        body.compact-mode .upload-section {
+            padding: 0.75rem; /* Reduce padding */
+        }
+        
+        /* Shrink settings area */
+        body.compact-mode .settings-section {
+            padding: 0.75rem; /* Reduce padding */
+            gap: 0.5rem; /* Reduce gaps */
+        }
+        
+        /* Shrink quality control elements */
+        body.compact-mode .quality-control {
+            margin: 0.5rem 0; /* Reduce margins */
+        }
+        
+        body.compact-mode .quality-label {
+            font-size: 0.75rem; /* Reduce label text size */
+        }
+        
+        /* Shrink main action buttons */
+        body.compact-mode .btn-primary,
+        body.compact-mode .btn-success {
+            padding: 0.5rem 1rem; /* Reduce padding */
+            font-size: 0.875rem; /* Reduce text size */
+        }
+        
+        /* Shrink add more files buttons */
+        body.compact-mode .add-more-btn {
+            padding: 0.375rem 0.75rem; /* Reduce padding */
+            font-size: 0.75rem; /* Reduce text size */
+        }
+        
+        /* Shrink alert messages */
+        body.compact-mode .alert,
+        body.compact-mode .notification {
+            padding: 0.5rem 0.75rem; /* Reduce padding */
+            font-size: 0.75rem; /* Reduce text size */
+        }
+        
+        /* Shrink progress bar and status elements */
+        body.compact-mode .status-message {
+            font-size: 0.75rem; /* Reduce status text size */
+        }
+        
+        /* Shrink modal navigation elements */
+        body.compact-mode .modal-navigation {
+            gap: 0.25rem; /* Reduce gaps */
+        }
+        
+        body.compact-mode .modal-navigation button {
+            width: 1.5rem; /* Shrink navigation buttons */
+            height: 1.5rem;
+            font-size: 0.75rem;
+        }
+        
+        /* Shrink file info */
+        body.compact-mode .file-info {
+            font-size: 0.65rem; /* Shrink file info */
+        }
+        
+        /* Shrink app icon in sidebar */
+        body.compact-mode aside .flex.items-center.gap-3 svg {
+            width: 1.5rem; /* from 2rem to 1.5rem */
+            height: 1.5rem;
+        }
+        
+        /* Improve alignment of gear icon with text in compact mode */
+        body.compact-mode aside .flex.items-center.gap-3 {
+            align-items: center;
+        }
+        
+        /* Reduce general spacing */
+        body.compact-mode .space-y-4 > * + * {
+            margin-top: 0.75rem; /* from 1rem to 0.75rem */
+        }
+        
+        body.compact-mode .space-y-6 > * + * {
+            margin-top: 1rem; /* from 1.5rem to 1rem */
+        }
+        
+        /* Shrink content containers */
+        body.compact-mode .container,
+        body.compact-mode .content-wrapper {
+            padding: 0.75rem; /* Reduce general padding */
+        }
+        
+        /* Shrink view control area */
+        body.compact-mode .view-controls {
+            gap: 0.25rem; /* Reduce gaps */
+        }
+        
+        /* Shrink quality and settings options */
+        body.compact-mode .quality-options label,
+        body.compact-mode .settings-options label {
+            font-size: 0.75rem; /* Reduce label text size */
+        }
+        
+        /* Shrink status indicators */
+        body.compact-mode .status-indicator {
+            width: 0.5rem; /* Shrink indicators */
+            height: 0.5rem;
+        }
+        
+        /* Improve compact mode for large modals */
+        body.compact-mode #edit-modal {
+            max-width: 32rem; /* Shrink edit modal size from max-w-4xl */
+            max-height: 75vh; /* Set a smaller max height */
+        }
+        
+        body.compact-mode #rotate-preview-container {
+            width: 280px !important; /* Shrink from 400px */
+            height: 360px !important; /* Shrink from 500px */
+        }
+        
+        /* Shrink page preview navigation elements in compact mode */
+        body.compact-mode #page-nav-controls {
+            padding: 0.125rem;
+            gap: 0.25rem;
+        }
+        
+        body.compact-mode #current-page-input {
+            width: 1.5rem;
+            padding: 0.125rem;
+            font-size: 0.625rem;
+        }
+        
+        body.compact-mode #page-nav-controls .flex.items-center {
+            font-size: 0.625rem;
+        }
+        
+        body.compact-mode #page-nav-controls .mx-1 {
+            margin-left: 0.125rem;
+            margin-right: 0.125rem;
+        }
+        
+        /* Navigation buttons inside page-nav-controls */
+        body.compact-mode #page-nav-controls #next-page-btn,
+        body.compact-mode #page-nav-controls #prev-page-btn {
+            padding: 0.25rem;
+        }
+        
+        body.compact-mode #page-nav-controls #next-page-btn svg,
+        body.compact-mode #page-nav-controls #prev-page-btn svg {
+            width: 1rem;
+            height: 1rem;
+        }
+        
+        /* Shrink save changes button and place it in the same row with zoom buttons */
+        body.compact-mode #edit-save-btn {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+            min-width: auto;
+            height: 2rem;
+        }
+        
+        body.compact-mode #edit-save-btn svg {
+            width: 0.875rem;
+            height: 0.875rem;
+        }
+        
+        body.compact-mode #rotate-controls {
+            gap: 0.25rem;
+        }
+        
+        body.compact-mode #rotate-controls .btn {
+            padding: 0.5rem;
+            min-width: auto;
+            height: 2rem;
+        }
+        
+        body.compact-mode #rotate-controls .btn svg {
+            width: 0.875rem;
+            height: 0.875rem;
+        }
+        
+        /* Enlarge close button in compact mode */
+        body.compact-mode #close-edit-modal-btn {
+            font-size: 2rem;
+        }
+        
+        /* Shrink page previews */
+        body.compact-mode .page-preview {
+            max-width: 12rem; /* from 16rem to 12rem */
+            max-height: 16rem; /* from 20rem to 16rem */
+        }
+        
+        /* Improve grid view in compact mode */
+        body.compact-mode ul.grid-view li {
+            min-height: 4rem; /* from 5rem to 4rem */
+        }
+        
+        /* Shrink quick action buttons */
+        body.compact-mode .quick-actions {
+            gap: 0.25rem;
+        }
+        
+        body.compact-mode .quick-actions button {
+            padding: 0.25rem;
+            font-size: 0.75rem;
+        }
+        
+        /* Ensure font size consistency */
+        body.compact-mode small,
+        body.compact-mode .text-xs {
+            font-size: 0.625rem; /* Shrink small texts */
+        }
+        
+        body.compact-mode .text-sm {
+            font-size: 0.75rem; /* Shrink medium texts */
+        }
+        
+        /* Shrink drag and drop elements */
+        body.compact-mode .drag-handle {
+            width: 1rem;
+            padding: 0.125rem;
+        }
+        
+        body.compact-mode .drag-handle::before,
+        body.compact-mode .drag-handle::after {
+            height: 2px; /* Shrink drag lines */
+        }
+        
+        /* Shrink tooltips and helper elements */
+        body.compact-mode .tooltip {
+            font-size: 0.65rem;
+            padding: 0.25rem 0.5rem;
+        }
+        
+        /* Shrink loading and processing elements */
+        body.compact-mode .loading-spinner {
+            width: 1rem;
+            height: 1rem;
+        }
+        
+        /* Shrink close and control buttons */
+        body.compact-mode .close-btn,
+        body.compact-mode .control-btn {
+            width: 1.25rem;
+            height: 1.25rem;
+            font-size: 0.75rem;
+        }
+        
+        /* Ensure spacing consistency */
+        body.compact-mode .gap-1 { gap: 0.125rem; }
+        body.compact-mode .gap-2 { gap: 0.25rem; }
+        body.compact-mode .gap-3 { gap: 0.375rem; }
+        body.compact-mode .gap-4 { gap: 0.5rem; }
+        
+        /* Shrink borders and shadows */
+        body.compact-mode .border {
+            border-width: 1px;
+        }
+        
+        body.compact-mode .shadow-lg {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Improve display of errors and messages */
+        body.compact-mode .error-message,
+        body.compact-mode .success-message {
+            font-size: 0.75rem;
+            padding: 0.375rem 0.75rem;
+        }
+        
+        /* Shrink tab elements if they exist */
+        body.compact-mode .tab-button {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+        }
+        
+        /* Ensure layout doesn't break in compact mode */
+        body.compact-mode * {
+            box-sizing: border-box;
+        }
+        
+        body.compact-mode .overflow-hidden {
+            overflow: hidden;
+        }
+        
+        /* Improve responsiveness for small screens */
+        @media (max-width: 768px) {
+            body.compact-mode aside {
+                width: 12rem; /* Additional shrinking for small screens */
+            }
+            
+            body.compact-mode main {
+                padding: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-800">
+
+<div class="relative flex size-full min-h-screen w-full">
+<aside class="w-64 flex-shrink-0 p-6 flex-col justify-between hidden sm:flex bg-blue-800">
+    <div>
+        <div class="flex items-center gap-2 px-4 mb-10">
+            <svg id="eHzArbOsXNt1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="68" height="68" viewBox="0 0 200 200" class="text-white flex-shrink-0" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" style="display: block;">
+              <path style="isolation:isolate" d="M64.45178,173.23376c-6.73252,0-12.1903-5.8451-12.1903-13.0554v-74.63827c0-7.2103,5.45778-13.0554,12.1903-13.0554h69.69244c6.73252,0,12.1903,5.8451,12.1903,13.0554v74.63827c0,7.2103-5.45778,13.0554-12.1903,13.0554h-69.69244Z" transform="matrix(1.937238 0 0 1.876107-93.545266-131.092532)" fill="#fff" stroke-width="0" stroke-dashoffset="122.67"/>
+              <polygon points="19.15206,16.122911 22.653428,51.033477 19,76.85 47.327666,73.187079 84.564485,77.020237 43.903314,54.622976 19.15206,16.122911" transform="matrix(.029704 2.535593-2.590219 0.030343 213.377301-32.0632)" fill="#1e40af" stroke-linejoin="round"/>
+              <path d="" fill="none" stroke="#3f5787" stroke-width="0.6"/>
+              <path d="" fill="none" stroke="#3f5787" stroke-width="0.6"/>
+              <path d="M22.27558,185.26863l97.07359-65.46176L173.14578,16.60885l-6.1223,92.73429l12.36154,69.84772-67.15656-6.31441-89.95288,12.39218Z" transform="matrix(1.032423 0.008928-.008645 0.99973-3.415892 0.146354)" fill="#1e40af" stroke-linejoin="round"/>
+              <g transform="matrix(1.322807 0 0 1.376403 30.309464 30.442675)">
+                <path d="M83.28,53l-2.22,9.6c-.13.61-.58,1.14-1,1.14L70.74,64c-.84614,1.28992-1.81029,2.49844-2.88,3.61l1.82,9.15c.11.41-.32.97-.89,1.24l-8.98,4.39c-.47424.28605-1.07406.25842-1.52-.07l-6-7.12c-.76.11-1.53.11-2.31.11s-1.55-.04-2.31-.11l-6,7.12c-.44594.32842-1.04576.35605-1.52.07L31.2,78.08c-.57-.24-.97-.83-.89-1.24l1.82-9.15c-1.06971-1.11156-2.03386-2.32008-2.88-3.61l-9.32-.26c-.41-.01-.86-.52-1-1.14L16.72,53c-.18783-.53664-.02468-1.13352.41-1.5l8.31-4.28c.19136-1.53133.52617-3.0413,1-4.51l-5.61-7.44c-.22209-.50854-.11548-1.10083.27-1.5l6.17-7.8c.3049-.4611.85704-.69379,1.4-.59l8.5,3.81c1.32439-.79562,2.72051-1.46522,4.17-2l2.32-9c.25727-.49259.78662-.78097,1.34-.73h10c.55326-.03714,1.07435.26288,1.32.76l2.32,9c1.44949.53478,2.84561,1.20438,4.17,2l8.5-3.81c.54296-.10379,1.0951.1289,1.4.59l6.21,7.77c.38548.39917.49209.99146.27,1.5l-5.61,7.44c.47383,1.4687.80864,2.97867,1,4.51l8.29,4.28c.43468.36648.59783.96336.41,1.5Z" fill="#01050b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M65,50.43c0-8.28427-6.71573-15-15-15s-15,6.71573-15,15s6.71573,15,15,15s15-6.71573,15-15Z" fill="#fff"/>
+                <circle r="7.08" transform="translate(50 50.46)" fill="#1e40af"/>
+              </g>
+            </svg>
+            <h1 class="text-3xl font-bold tracking-tighter text-white" data-i18n="appTitle">Shark PDF</h1>
+        </div>
+        <nav class="flex flex-col gap-4">
+            <a class="nav-link" href="#" data-target="#compress-tool">
+                <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.38,13.08A1,1,0,0,0,10,13H6a1,1,0,0,0,0,2H7.59l-5.3,5.29a1,1,0,0,0,0,1.42,1,1,0,0,0,1.42,0L9,16.41V18a1,1,0,0,0,2,0V14a1,1,0,0,0-.08-.38A1,1,0,0,0,10.38,13.08ZM10,5A1,1,0,0,0,9,6V7.59L3.71,2.29A1,1,0,0,0,2.29,3.71L7.59,9H6a1,1,0,0,0,0,2h4a1,1,0,0,0,.38-.08,1,1,0,0,0,.54-.54A1,1,0,0,0,11,10V6A1,1,0,0,0,10,5Zm3.62,5.92A1,1,0,0,0,14,11h4a1,1,0,0,0,0-2H16.41l5.3-5.29a1,1,0,1,0-1.42-1.42L15,7.59V6a1,1,0,0,0-2,0v4a1,1,0,0,0,.08.38,1,1,0,0,0,.54.54A1,1,0,0,0,14,11Zm2.41,4H18a1,1,0,0,0,0-2H14a1,1,0,0,0-.38.08,1,1,0,0,0-.54.54A1,1,0,0,0,13,14v4a1,1,0,0,0,2,0V16.41l5.29,5.3a1,1,0,0,0,1.42,0,1,1,0,0,0,0-1.42Z"/></svg>
+                <span class="text-lg font-medium" data-i18n="compress">ضغط</span>
+            </a>
+            <a class="nav-link" href="#" data-target="#convert-tool">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 5.15V8.85C22 11.1 21.1 12 18.85 12H16.15C13.9 12 13 11.1 13 8.85V5.15C13 2.9 13.9 2 16.15 2H18.85C21.1 2 22 2.9 22 5.15Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 15.15V18.85C11 21.1 10.1 22 7.85 22H5.15C2.9 22 2 21.1 2 18.85V15.15C2 12.9 2.9 12 5.15 12H7.85C10.1 12 11 12.9 11 15.15Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 15C22 18.87 18.87 22 15 22L16.05 20.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 9C2 5.13 5.13 2 9 2L7.95 3.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="text-lg font-medium" data-i18n="convert">تحويل</span>
+            </a>
+            <a class="nav-link" href="#" data-target="#merge-tool">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.25 3C5.00736 3 4 4.00736 4 5.25V7.75C4 8.99264 5.00736 10 6.25 10H15.75C16.9926 10 18 8.99264 18 7.75V5.25C18 4.00736 16.9926 3 15.75 3H6.25ZM5.5 5.25C5.5 4.83579 5.83579 4.5 6.25 4.5H15.75C16.1642 4.5 16.5 4.83579 16.5 5.25V7.75C16.5 8.16421 16.1642 8.5 15.75 8.5H6.25C5.83579 8.5 5.5 8.16421 5.5 7.75V5.25Z" fill="currentColor"/><path d="M8.7 16C8.3134 16 8 16.3358 8 16.75C8 17.1642 8.3134 17.5 8.7 17.5H13.3C13.6866 17.5 14 17.1642 14 16.75C14 16.3358 13.6866 16 13.3 16H8.7Z" fill="currentColor"/><path d="M17.3529 16.4453L17.2803 16.5294C17.0141 16.7957 16.5974 16.8199 16.3038 16.602L16.2197 16.5294L14.2197 14.5294C13.9534 14.2632 13.9292 13.8465 14.1471 13.5529L14.2197 13.4688L16.2197 11.4688C16.5126 11.1759 16.9874 11.1759 17.2803 11.4688C17.5466 11.735 17.5708 12.1517 17.3529 12.4453L17.2803 12.5294L16.5612 13.2503L18.0607 13.2498C18.7079 13.2498 19.2402 12.7579 19.3042 12.1276L19.3107 11.9998V9.74976C19.3107 9.33554 19.6464 8.99976 20.0607 8.99976C20.4404 8.99976 20.7542 9.28191 20.8038 9.64799L20.8107 9.74976V11.9998C20.8107 13.4623 19.669 14.6582 18.2282 14.7447L18.0607 14.7498L16.5622 14.7503L17.2803 15.4688C17.5466 15.735 17.5708 16.1517 17.3529 16.4453Z" fill="currentColor"/><path d="M18 19.25V17.2239L17.9874 17.2365C17.5816 17.6423 17.027 17.8069 16.5 17.7311V19.25C16.5 19.6642 16.1642 20 15.75 20H6.25C5.83579 20 5.5 19.6642 5.5 19.25V14.25C5.5 13.8358 5.83579 13.5 6.25 13.5H13.0725C13.1295 13.3082 13.2199 13.1241 13.3439 12.957L13.3659 12.9274L13.4866 12.7876L14.2742 12H6.25C5.00736 12 4 13.0074 4 14.25V19.25C4 20.4926 5.00736 21.5 6.25 21.5H15.75C16.9926 21.5 18 20.4926 18 19.25Z" fill="currentColor"/></svg>
+                <span class="text-lg font-medium" data-i18n="merge">دمج</span>
+            </a>
+        </nav>
+    </div>
+    <div class="px-4 mt-auto pt-10">
+        <div class="flex gap-2 justify-center mt-2">
+            <button id="settings-btn" class="text-xs font-semibold bg-blue-500 text-white hover:bg-blue-600 transition-colors p-2 rounded-lg flex items-center justify-center" data-i18n-title="settings" title="الإعدادات">
+                <svg fill="currentColor" width="16" height="16" viewBox="0 0 1920 1920" xmlns="http://www.w3.org/2000/svg">
+                    <path d="m1739.34 1293.414-105.827 180.818-240.225-80.188-24.509 22.25c-69.91 63.586-150.211 109.666-238.644 136.771l-32.076 9.94-49.468 244.065H835.584l-49.468-244.179-32.076-9.939c-88.432-27.105-168.734-73.185-238.644-136.771l-24.508-22.25-240.226 80.189-105.826-180.82 189.74-164.442-7.453-32.978c-10.39-45.742-15.586-91.483-15.586-135.869 0-44.386 5.195-90.127 15.586-135.868l7.454-32.979-189.741-164.442 105.826-180.819 240.226 80.075 24.508-22.25c69.91-63.585 150.212-109.665 238.644-136.884l32.076-9.826 49.468-244.066h213.007l49.468 244.18 32.076 9.825c88.433 27.219 168.734 73.186 238.644 136.885l24.509 22.25 240.225-80.189 105.826 180.819-189.74 164.442 7.453 32.98c10.39 45.74 15.586 91.481 15.586 135.867 0 44.386-5.195 90.127-15.586 135.869l-7.454 32.978 189.741 164.556Zm-53.76-333.403c0-41.788-3.84-84.48-11.634-127.284l210.184-182.062-199.454-340.856-265.186 88.433c-66.974-55.567-143.322-99.388-223.85-128.414L1140.977.01H743.198l-54.663 269.704c-81.431 29.139-156.424 72.282-223.963 128.414L199.5 309.809.045 650.665l210.07 182.062c-7.68 42.804-11.52 85.496-11.52 127.284 0 41.789 3.84 84.48 11.52 127.172L.046 1269.357 199.5 1610.214l265.186-88.546c66.974 55.68 143.323 99.388 223.85 128.527l54.663 269.816h397.779l54.663-269.703c81.318-29.252 156.424-72.283 223.85-128.527l265.186 88.546 199.454-340.857-210.184-182.174c7.793-42.805 11.633-85.496 11.633-127.285ZM942.075 564.706C724.1 564.706 546.782 742.024 546.782 960c0 217.976 177.318 395.294 395.294 395.294 217.977 0 395.294-177.318 395.294-395.294 0-217.976-177.317-395.294-395.294-395.294m0 677.647c-155.633 0-282.353-126.72-282.353-282.353s126.72-282.353 282.353-282.353S1224.43 804.367 1224.43 960s-126.72 282.353-282.353 282.353" fill-rule="evenodd"/>
+                </svg>
+            </button>
+            <button id="about-btn" class="text-xs font-semibold bg-blue-500 text-white hover:bg-blue-600 transition-colors px-4 py-1 rounded-lg" data-i18n="aboutProgram">حول البرنامج</button>
+        </div>
+    </div>
+</aside>
+<main class="flex-1 p-4 sm:p-10 flex flex-col items-center justify-center pb-24 sm:pb-10 overflow-y-auto bg-gray-50">
+    <div id="compress-process-header" class="hidden w-full max-w-4xl mb-4 text-right">
+        <h2 class="text-2xl font-bold text-gray-700" data-i18n="compressPDF">ضغط PDF</h2>
+    </div>
+    <div id="convert-process-header" class="hidden w-full max-w-4xl mb-4 text-right">
+        <h2 class="text-2xl font-bold text-gray-700" data-i18n="convertToPDF">تحويل الى PDF</h2>
+    </div>
+    <div id="merge-process-header" class="hidden w-full max-w-4xl mb-4 text-right">
+        <h2 class="text-2xl font-bold text-gray-700" data-i18n="mergePDF">دمج PDF</h2>
+    </div>
+    <div id="compress-tool" class="tool-panel w-full max-w-4xl bg-white rounded-2xl shadow-lg p-6 sm:p-10">
+            <div class="text-center">
+                <h2 class="text-4xl sm:text-5xl font-bold tracking-tighter text-gray-900" data-i18n="compressPDF">ضغط PDF</h2>
+                <p class="mt-3 text-lg sm:text-xl text-gray-600 tool-subtitle" data-i18n="compressPDFSubtitle">تقليل حجم الملف مع الحفاظ على أفضل جودة ممكنة.</p>
+            </div>
+            <div id="compress-upload-area" class="mt-12">
+                <div class="drop-zone relative flex flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-gray-300 px-6 py-10 sm:py-20 transition-colors">
+                    <svg class="h-16 w-16 sm:h-20 sm:w-20 text-blue-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 16.5V9.75m0 0l-3.75 3.75M12 9.75l3.75 3.75M3.75 19.5h16.5a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    <p class="text-gray-500" data-i18n="dragDropFiles">أو قم بسحب الملفات وإفلاتها هنا</p>
+                    <label class="btn btn-primary cursor-pointer text-lg mt-4" for="compress-input">
+                        <span data-i18n="chooseFiles">اختر ملفات</span>
+                        <input class="sr-only" id="compress-input" type="file" accept=".pdf" multiple/>
+                    </label>
+                </div>
+            </div>
+            <div id="compress-process-view" class="hidden mt-8">
+                <div class="flex justify-between items-center text-gray-500 mb-2 px-2 text-sm">
+                    <div class="flex items-center gap-4">
+                        <p class="hidden sm:block" data-i18n="dragToReorder">اسحب الملفات لترتيبها حسب رغبتك</p>
+                        <button id="compress-add-more-btn" class="text-xs font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors px-3 py-1 rounded-md flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><g><path d="M343.215,0H62.061v512h387.879V106.724L343.215,0z M403.394,465.455H108.606V46.545h201.697v93.091h93.091V465.455z"/></g><g><polygon points="279.273,279.273 279.273,209.455 232.727,209.455 232.727,279.273 162.909,279.273 162.909,325.818 232.727,325.818 232.727,395.636 279.273,395.636 279.273,325.818 349.091,325.818 349.091,279.273"/></g></svg>
+                            <span data-i18n="insertFiles">إدراج ملفات</span>
+                        </button>
+                    </div>
+                    <p><span data-i18n="totalFiles">إجمالي الملفات:</span> <span id="compress-file-count" class="font-bold text-gray-700">0</span></p>
+                </div>
+                <ul id="compress-file-list" class="space-y-2 p-2"></ul>
+                <div class="mt-8 border-t border-gray-200 pt-6">
+                    <div class="text-center mb-2">
+                        <span id="compression-level-label" class="font-semibold text-blue-500 text-lg"></span>
+                    </div>
+                    <div class="w-full">
+                        <input class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" id="compression-level-slider" max="3" min="1" step="1" type="range" value="2"/>
+                        <div class="text-xs text-gray-500 flex justify-between mt-2 px-1">
+                            <span data-i18n="low">منخفض</span>
+                            <span data-i18n="medium">متوسط</span>
+                            <span data-i18n="high">عالي</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="compress-progress-counter" class="text-center text-gray-600 font-semibold mt-6 mb-2 hidden"></div>
+                <div class="progress-bar-container mt-2 h-4 rounded-full bg-gray-200 overflow-hidden hidden">
+                    <div class="progress-bar w-0 h-full rounded-full transition-all duration-300" style="background-image: linear-gradient(to right, #22c55e, #4ade80);"></div>
+                </div>
+                <div id="compress-status-area" class="mt-4 text-center min-h-[4rem]"></div>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200 flex flex-wrap items-end gap-6">
+                    <div class="flex flex-col items-start">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-2" data-i18n="compressionMode">وضع الضغط</h4>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="compress-mode" value="individual" class="form-radio">
+                                <span data-i18n="individualCompression">ضغط مفرد</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="compress-mode" value="merged" class="form-radio" checked>
+                                <span data-i18n="mergedCompression">ضغط مدمج</span>
+                            </label>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1 h-4"></p>
+                    </div>
+                    <div class="flex flex-col items-start">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-2" data-i18n="saveOptions">خيارات الحفظ</h4>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="save-option-compress" value="choose" class="form-radio">
+                                <span data-i18n="browse">استعراض...</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="save-option-compress" value="same" class="form-radio" checked>
+                                <span data-i18n="sameFolder">نفس المجلد</span>
+                            </label>
+                        </div>
+                        <p id="save-path-display-compress" class="text-xs text-gray-500 mt-1 h-4 truncate max-w-[150px] sm:max-w-xs"></p>
+                    </div>
+                    <div class="flex gap-4 mr-auto">
+                        <button class="btn btn-secondary clear-btn" data-i18n="reset">إعادة</button>
+                        <button id="compress-btn" class="btn btn-primary" data-i18n="applyCompression">تطبيق الضغط</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <div id="convert-tool" class="tool-panel w-full max-w-4xl bg-white rounded-2xl shadow-lg p-6 sm:p-10">
+            <div class="text-center">
+                <h2 class="text-4xl sm:text-5xl font-bold tracking-tighter text-gray-900" data-i18n="convertToPDF">تحويل الى PDF</h2>
+                <p class="mt-3 text-lg sm:text-xl text-gray-600 tool-subtitle" data-i18n="convertToPDFSubtitle">تحويل الصور بسهولة إلى ملف PDF.</p>
+            </div>
+            <div id="convert-upload-area" class="mt-12">
+                 <div class="drop-zone relative flex flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-gray-300 px-6 py-10 sm:py-20 transition-colors">
+                    <svg class="h-16 w-16 sm:h-20 sm:w-20 text-blue-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 16.5V9.75m0 0l-3.75 3.75M12 9.75l3.75 3.75M3.75 19.5h16.5a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    <p class="text-gray-500" data-i18n="dragDropFiles">أو قم بسحب الملفات وإفلاتها هنا</p>
+                    <label class="btn btn-primary cursor-pointer text-lg mt-4" for="convert-input">
+                        <span data-i18n="chooseFiles">اختر ملفات</span>
+                        <input class="sr-only" id="convert-input" type="file" accept="image/png, image/jpeg" multiple/>
+                    </label>
+                </div>
+            </div>
+            <div id="convert-process-view" class="hidden mt-8">
+                <div class="flex justify-between items-center text-gray-500 mb-2 px-2 text-sm">
+                    <div class="flex items-center gap-4">
+                        <p class="hidden sm:block" data-i18n="dragToReorder">اسحب الصور لترتيبها حسب رغبتك</p>
+                        <button id="convert-add-more-btn" class="text-xs font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors px-3 py-1 rounded-md flex items-center gap-1" data-i18n-title="insertFiles" title="إدراج صور">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><g><path d="M343.215,0H62.061v512h387.879V106.724L343.215,0z M403.394,465.455H108.606V46.545h201.697v93.091h93.091V465.455z"></path></g><g><polygon points="279.273,279.273 279.273,209.455 232.727,209.455 232.727,279.273 162.909,279.273 162.909,325.818 232.727,325.818 232.727,395.636 279.273,395.636 279.273,325.818 349.091,325.818 349.091,279.273"></polygon></g></svg>
+                            <span class="hidden sm:inline" data-i18n="insertFiles">إدراج صور</span>
+                        </button>
+                        <div class="flex border border-gray-300 rounded-md p-0.5 ml-auto gap-1">
+                            <button id="convert-list-view-btn" class="view-btn active" title="عرض القائمة">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" style="transform: scaleX(-1);"><path d="M4.25 4A2.25 2.25 0 0 0 2 6.25v2.5A2.25 2.25 0 0 0 4.25 11h2.5A2.25 2.25 0 0 0 9 8.75v-2.5A2.25 2.25 0 0 0 6.75 4h-2.5ZM3.5 6.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-2.5ZM11.25 5a.75.75 0 0 0 0 1.5h10a.75.75 0 0 0 0-1.5h-10Zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Zm-7 5A2.25 2.25 0 0 0 2 15.25v2.5A2.25 2.25 0 0 0 4.25 20h2.5A2.25 2.25 0 0 0 9 17.75v-2.5A2.25 2.25 0 0 0 6.75 13h-2.5Zm-.75 2.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-2.5ZM11.25 14a.75.75 0 0 0 0 1.5h10a.75.75 0 0 0 0-1.5h-10Zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Z"></path></svg>
+                            </button>
+                            <button id="convert-grid-view-btn" class="view-btn" title="عرض الشبكة">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 256 256"><path d="M104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64H56V56h48v48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64h-48V56h48v48Zm-96 32H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16Zm0 64H56v-48h48v48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16Zm0 64h-48v-48h48v48Z"></path></svg>
+                            </button>
+                            <button id="convert-sort-btn" class="view-btn" title="ترتيب الملفات حسب الاسم">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 4a1 1 0 000 2h16a1 1 0 000-2H3zM3 9a1 1 0 000 2h16a1 1 0 000-2H3zM3 14a1 1 0 000 2h16a1 1 0 000-2H3z"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <p><span data-i18n="totalFiles">إجمالي الملفات:</span> <span id="convert-file-count" class="font-bold text-gray-700">0</span></p>
+                </div>
+                <ul id="convert-file-list" class="p-2"></ul>
+                <div class="progress-bar-container mt-8 h-4 rounded-full bg-gray-200 overflow-hidden hidden relative">
+                    <div class="progress-bar w-0 h-full rounded-full transition-all duration-300" style="background-image: linear-gradient(to right, #22c55e, #4ade80);"></div>
+                    <span id="convert-progress-counter" class="hidden absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-700">0 / 0</span>
+                </div>
+                <div id="convert-status-area" class="mt-4 text-center min-h-[4rem]"></div>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200 flex flex-wrap items-end gap-6">
+                    <div class="flex flex-col items-start">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-2" data-i18n="conversionMode">وضع التحويل</h4>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="convert-mode" value="individual" class="form-radio">
+                                <span data-i18n="individualConversion">تحويل مفرد</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="convert-mode" value="merged" class="form-radio" checked>
+                                <span data-i18n="mergedConversion">تحويل مدمج</span>
+                            </label>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1 h-4"></p>
+                    </div>
+                    <div class="flex flex-col items-start">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-2" data-i18n="saveOptions">خيارات الحفظ</h4>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="save-option-convert" value="choose" class="form-radio">
+                                <span data-i18n="browse">استعراض...</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="save-option-convert" value="same" class="form-radio" checked>
+                                <span data-i18n="sameFolder">نفس المجلد</span>
+                            </label>
+                        </div>
+                        <p id="save-path-display-convert" class="text-xs text-gray-500 mt-1 h-4 truncate max-w-[150px] sm:max-w-xs"></p>
+                    </div>
+                    <div class="flex gap-4 mr-auto">
+                        <button class="btn btn-secondary clear-btn" data-i18n="reset">إعادة</button>
+                        <button id="convert-btn" class="btn btn-primary" data-i18n="convertToPDFBtn">بدء التحويل</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    <div id="merge-tool" class="tool-panel w-full max-w-4xl bg-white rounded-2xl shadow-lg p-6 sm:p-10">
+            <div class="text-center">
+                <h2 class="text-4xl sm:text-5xl font-bold tracking-tighter text-gray-900" data-i18n="mergePDF">دمج PDF</h2>
+                <p class="mt-3 text-lg sm:text-xl text-gray-600 tool-subtitle" data-i18n="mergePDFSubtitle">جمع عدة ملفات PDF في ملف واحد مرتب.</p>
+            </div>
+            <div id="merge-upload-area" class="mt-12">
+                 <div class="drop-zone relative flex flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-gray-300 px-6 py-10 sm:py-20 transition-colors">
+                    <svg class="h-16 w-16 sm:h-20 sm:w-20 text-blue-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 16.5V9.75m0 0l-3.75 3.75M12 9.75l3.75 3.75M3.75 19.5h16.5a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                     <p class="text-gray-500" data-i18n="dragDropFiles">أو قم بسحب الملفات وإفلاتها هنا</p>
+                    <label class="btn btn-primary cursor-pointer text-lg mt-4" for="merge-input">
+                        <span data-i18n="chooseFiles">اختر ملفات</span>
+                        <input class="sr-only" id="merge-input" type="file" accept=".pdf" multiple/>
+                    </label>
+                </div>
+            </div>
+            <div id="merge-process-view" class="hidden mt-8">
+                <div class="flex justify-between items-center text-gray-500 mb-2 px-2 text-sm">
+                    <div class="flex items-center gap-4">
+                        <p class="hidden sm:block" data-i18n="dragToReorder">اسحب الملفات لترتيبها حسب رغبتك</p>
+                        <button id="merge-add-more-btn" class="text-xs font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors px-3 py-1 rounded-md flex items-center gap-1" data-i18n-title="insertFiles" title="إدراج ملفات">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><g><path d="M343.215,0H62.061v512h387.879V106.724L343.215,0z M403.394,465.455H108.606V46.545h201.697v93.091h93.091V465.455z"></path></g><g><polygon points="279.273,279.273 279.273,209.455 232.727,209.455 232.727,279.273 162.909,279.273 162.909,325.818 232.727,325.818 232.727,395.636 279.273,395.636 279.273,325.818 349.091,325.818 349.091,279.273"></polygon></g></svg>
+                            <span class="hidden sm:inline" data-i18n="insertFiles">إدراج ملفات</span>
+                        </button>
+                        <div class="flex border border-gray-300 rounded-md p-0.5 ml-auto gap-1">
+                            <button id="merge-list-view-btn" class="view-btn active" title="عرض القائمة">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" style="transform: scaleX(-1);"><path d="M4.25 4A2.25 2.25 0 0 0 2 6.25v2.5A2.25 2.25 0 0 0 4.25 11h2.5A2.25 2.25 0 0 0 9 8.75v-2.5A2.25 2.25 0 0 0 6.75 4h-2.5ZM3.5 6.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-2.5ZM11.25 5a.75.75 0 0 0 0 1.5h10a.75.75 0 0 0 0-1.5h-10Zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Zm-7 5A2.25 2.25 0 0 0 2 15.25v2.5A2.25 2.25 0 0 0 4.25 20h2.5A2.25 2.25 0 0 0 9 17.75v-2.5A2.25 2.25 0 0 0 6.75 13h-2.5Zm-.75 2.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-2.5ZM11.25 14a.75.75 0 0 0 0 1.5h10a.75.75 0 0 0 0-1.5h-10Zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Z"></path></svg>
+                            </button>
+                            <button id="merge-grid-view-btn" class="view-btn" title="عرض الشبكة">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 256 256"><path d="M104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64H56V56h48v48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64h-48V56h48v48Zm-96 32H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16Zm0 64H56v-48h48v48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16Zm0 64h-48v-48h48v48Z"></path></svg>
+                            </button>
+                            <button id="merge-sort-btn" class="view-btn" title="ترتيب الملفات حسب الاسم">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 4a1 1 0 000 2h16a1 1 0 000-2H3zM3 9a1 1 0 000 2h16a1 1 0 000-2H3zM3 14a1 1 0 000 2h16a1 1 0 000-2H3z"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <p><span data-i18n="totalFiles">إجمالي الملفات:</span> <span id="merge-file-count" class="font-bold text-gray-700">0</span></p>
+                </div>
+                <ul id="merge-file-list" class="p-2"></ul>
+                <div class="progress-bar-container mt-8 h-4 rounded-full bg-gray-200 overflow-hidden hidden">
+                    <div class="progress-bar w-0 h-full rounded-full transition-all duration-300" style="background-image: linear-gradient(to right, #22c55e, #4ade80);"></div>
+                </div>
+                <div id="merge-status-area" class="mt-4 text-center min-h-[4rem]"></div>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200 flex flex-wrap items-end gap-6">
+                    <div class="flex flex-col items-start">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-2" data-i18n="saveOptions">خيارات الحفظ</h4>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="save-option-merge" value="choose" class="form-radio">
+                                <span data-i18n="browse">استعراض...</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="radio" name="save-option-merge" value="same" class="form-radio" checked>
+                                <span data-i18n="sameFolder">نفس المجلد</span>
+                            </label>
+                        </div>
+                        <p id="save-path-display-merge" class="text-xs text-gray-500 mt-1 h-4 truncate max-w-[150px] sm:max-w-xs"></p>
+                    </div>
+                     <div class="flex gap-4 mr-auto">
+                        <button class="btn btn-secondary clear-btn" data-i18n="reset">إعادة</button>
+                        <button id="merge-btn" class="btn btn-primary" data-i18n="mergePDFBtn">بدء الدمج</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+</main>
+</div>
+<script src="./renderer.js" defer></script>
+
+<!-- Settings Modal -->
+<div id="settings-modal-overlay" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-75 items-center justify-center p-4 z-50 hidden">
+    <div id="settings-modal" class="modal bg-white rounded-2xl w-[520px] max-w-[90vw] flex flex-col shadow-2xl border border-gray-200 overflow-hidden max-h-[85vh]">
+        <div class="p-6 border-b border-blue-700 flex justify-between items-center flex-shrink-0 bg-gradient-to-r from-blue-800 to-blue-700">
+            <div class="flex items-center gap-3">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <h3 class="text-xl font-bold text-white" data-i18n="settingsTitle">الإعدادات</h3>
+            </div>
+            <button id="close-settings-modal-btn" class="text-blue-200 hover:text-white text-4xl transition-colors leading-none">&times;</button>
+        </div>
+        <div class="p-6 overflow-y-auto flex-grow">
+            <!-- Language Section -->
+            <div class="mb-8">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+                    </svg>
+                    <h4 class="text-lg font-bold text-gray-800" data-i18n="language">اللغة</h4>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                    <div class="mb-3">
+                        <span class="text-sm font-semibold text-gray-700 block mb-3" data-i18n="languageDesc">اختر لغة واجهة التطبيق</span>
+                        <div class="flex items-center justify-center gap-6">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="app-language" value="ar" class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" checked>
+                                <span class="text-sm text-gray-700 font-medium" data-i18n="arabic">العربية</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="app-language" value="en" class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                <span class="text-sm text-gray-700 font-medium" data-i18n="english">English</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Appearance Section -->
+            <div class="mb-8">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                    <h4 class="text-lg font-bold text-gray-800" data-i18n="appearanceAndDisplay">المظهر والعرض</h4>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                    <div class="mb-3">
+                        <span class="text-sm font-semibold text-gray-700 block mb-3" data-i18n="windowSize">حجم نافذة التطبيق</span>
+                        <div class="flex items-center justify-center gap-6">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="window-size" value="compact" class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                <span class="text-sm text-gray-700 font-medium" data-i18n="compactSize">صغير</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="window-size" value="large" class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" checked>
+                                <span class="text-sm text-gray-700 font-medium" data-i18n="largeSize">كبير</span>
+                            </label>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 leading-relaxed text-center" data-i18n="windowSizeDescription">اختر حجم نافذة التطبيق حسب تفضيلك. الحجم الكبير يوفر رؤية أفضل للتفاصيل، بينما الحجم الصغير يوفر مساحة أكبر على الشاشة.</p>
+                </div>
+            </div>
+
+            <!-- Advanced Settings Section -->
+            <div class="mb-6">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                    </svg>
+                    <h4 class="text-lg font-bold text-gray-800" data-i18n="advancedSettings">إعدادات متقدمة</h4>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <span class="text-sm font-semibold text-gray-700 block" data-i18n="defaultCompressionQuality">جودة الضغط الافتراضية</span>
+                            <span class="text-xs text-gray-500" data-i18n="defaultCompressionQualityDesc">تحديد جودة الضغط المفضلة عند فتح التطبيق</span>
+                        </div>
+                        <select id="default-quality-select" class="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                            <option value="small" data-i18n="small">صغير</option>
+                            <option value="medium" selected data-i18n="medium">متوسط</option>
+                            <option value="large" data-i18n="large">كبير</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="p-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
+            <button id="settings-reset-btn" class="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors" data-i18n="resetSettings">
+                إعادة تعيين
+            </button>
+            <button id="settings-save-btn" class="px-5 py-2 text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-colors shadow-sm" data-i18n="saveChanges">
+                حفظ التغييرات
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- About Modal -->
+<div id="about-modal-overlay" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-75 items-center justify-center p-4 z-50 hidden">
+    <div id="about-modal" class="modal bg-white rounded-2xl w-full max-w-2xl flex flex-col max-h-[85vh] shadow-lg border border-gray-200 overflow-hidden">
+        <div class="p-6 border-b border-blue-700 flex justify-between items-center flex-shrink-0 bg-blue-800">
+            <div class="flex items-center gap-3">
+                <svg id="about-app-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="48" height="48">
+                    <path style="isolation:isolate" d="M64.45178,173.23376c-6.73252,0-12.1903-5.8451-12.1903-13.0554v-74.63827c0-7.2103,5.45778-13.0554,12.1903-13.0554h69.69244c6.73252,0,12.1903,5.8451,12.1903,13.0554v74.63827c0,7.2103-5.45778,13.0554-12.1903,13.0554h-69.69244Z" transform="matrix(1.937238 0 0 1.876107-93.545266-131.092532)" fill="#fff" stroke-width="0" stroke-dashoffset="122.67"/>
+                    <polygon points="19.15206,16.122911 22.653428,51.033477 19,76.85 47.327666,73.187079 84.564485,77.020237 43.903314,54.622976 19.15206,16.122911" transform="matrix(.029704 2.535593-2.590219 0.030343 213.377301-32.0632)" fill="#1e40af" stroke-linejoin="round"/>
+                    <path d="M22.27558,185.26863l97.07359-65.46176L173.14578,16.60885l-6.1223,92.73429l12.36154,69.84772-67.15656-6.31441-89.95288,12.39218Z" transform="matrix(1.032423 0.008928-.008645 0.99973-3.415892 0.146354)" fill="#1e40af" stroke-linejoin="round"/>
+                    <g transform="matrix(1.322807 0 0 1.376403 30.309464 30.442675)">
+                        <path d="M83.28,53l-2.22,9.6c-.13.61-.58,1.14-1,1.14L70.74,64c-.84614,1.28992-1.81029,2.49844-2.88,3.61l1.82,9.15c.11.41-.32.97-.89,1.24l-8.98,4.39c-.47424.28605-1.07406.25842-1.52-.07l-6-7.12c-.76.11-1.53.11-2.31.11s-1.55-.04-2.31-.11l-6,7.12c-.44594.32842-1.04576.35605-1.52.07L31.2,78.08c-.57-.24-.97-.83-.89-1.24l1.82-9.15c-1.06971-1.11156-2.03386-2.32008-2.88-3.61l-9.32-.26c-.41-.01-.86-.52-1-1.14L16.72,53c-.18783-.53664-.02468-1.13352.41-1.5l8.31-4.28c.19136-1.53133.52617-3.0413,1-4.51l-5.61-7.44c-.22209-.50854-.11548-1.10083.27-1.5l6.17-7.8c.3049-.4611.85704-.69379,1.4-.59l8.5,3.81c1.32439-.79562,2.72051-1.46522,4.17-2l2.32-9c.25727-.49259.78662-.78097,1.34-.73h10c.55326-.03714,1.07435.26288,1.32.76l2.32,9c1.44949.53478,2.84561,1.20438,4.17,2l8.5-3.81c.54296-.10379,1.0951.1289,1.4.59l6.21,7.77c.38548.39917.49209.99146.27,1.5l-5.61,7.44c.47383,1.4687.80864,2.97867,1,4.51l8.29,4.28c.43468.36648.59783.96336.41,1.5Z" fill="#01050b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M65,50.43c0-8.28427-6.71573-15-15-15s-15,6.71573-15,15s6.71573,15,15,15s15-6.71573,15-15Z" fill="#fff"/>
+                        <circle r="7.08" transform="translate(50 50.46)" fill="#1e40af"/>
+                    </g>
+                </svg>
+                <h3 class="text-xl font-semibold text-white">
+                    <span data-i18n="aboutTitle">حول Shark PDF</span>
+                    <span class="text-sm font-normal text-blue-300 ml-1"><span data-i18n="version">الإصدار</span> 1.2.0</span>
+                </h3>
+            </div>
+            <button id="close-about-modal-btn" class="text-blue-200 hover:text-white text-4xl transition-colors">&times;</button>
+        </div>
+        <div class="p-6 overflow-y-auto">
+            <div class="mb-6">
+                <h4 class="text-lg font-bold text-blue-600 mb-2" data-i18n="aboutDeveloper">عن المطور</h4>
+                <p class="text-gray-700 mb-4" data-i18n="aboutDeveloperText"></p>
+                <div class="flex flex-wrap gap-3">
+                    <a href="#" id="github-profile-link" class="inline-flex items-center gap-2 px-3 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-colors text-sm cursor-pointer">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v 3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        <span data-i18n="myGitHubProfile">ملفي الشخصي في GitHub</span>
+                    </a>
+                    <a href="#" id="linkedin-profile-link" class="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm cursor-pointer">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.475-2.236-1.986-2.236-1.081 0-1.722.722-2.004 1.418-.103.249-.129.597-.129.946v5.441h-3.554V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z"/></svg>
+                        <span data-i18n="myLinkedInProfile">ملفي الشخصي في LinkedIn</span>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="mb-6 pb-6 border-b border-gray-200">
+                <h4 class="text-lg font-bold text-blue-600 mb-2" data-i18n="projectLinks">روابط المشروع</h4>
+                <p class="text-gray-600 text-sm mb-3" data-i18n="projectLinksDesc">هذا المشروع مفتوح المصدر بالكامل. نرحب بمساهماتك وتقارير الأخطاء.</p>
+                <ul class="space-y-2">
+                    <li>
+                        <a href="#" id="changelog-link" class="text-blue-600 hover:text-blue-800 hover:underline text-sm flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M9 1v2H5v20h14V3h-4V1H9m0 2h6v1H9V3m-4 3h12v2H5V6m0 3h12v2H5V9m0 3h12v2H5v-2m0 3h12v2H5v-2m0 3h12v2H5v-2m0 3h12v2H5v-2"/></svg>
+                            <span data-i18n="viewChangelog">عرض سجل التحديثات</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" id="source-code-link" class="text-blue-600 hover:text-blue-800 hover:underline text-sm flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L6.6 6l-6 6 6 6 2.8-2.4zm5.2 0l4.6-4.6-4.6-4.6 2.8-2.8 6 6-6 6-2.8-2.4z"/></svg>
+                            <span data-i18n="sourceCodeOnGitHub">الكود المصدري للمشروع على GitHub</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" id="issues-link" class="text-blue-600 hover:text-blue-800 hover:underline text-sm flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                            <span data-i18n="reportBugOrSuggestFeature">الإبلاغ عن خطأ أو اقتراح ميزة (Issues)</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="mb-6">
+                <h4 class="text-lg font-bold text-blue-600 mb-2" data-i18n="toolsAndTechnologies">الأدوات والتقنيات المستخدمة</h4>
+                <p class="text-gray-600 text-sm mb-3" data-i18n="usesOpenSource">يستخدم هذا التطبيق البرامج المفتوحة المصدر التالية:</p>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-start gap-3">
+                        <span class="bg-blue-100 text-blue-700 font-bold text-xs rounded-full px-2 py-1 flex-shrink-0">Electron</span>
+                        <span data-i18n="electronDesc">Electron (MIT License)</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="bg-blue-100 text-blue-700 font-bold text-xs rounded-full px-2 py-1 flex-shrink-0">Tailwind CSS</span>
+                        <span data-i18n="tailwindDesc">Tailwind CSS (MIT License)</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="bg-red-100 text-red-700 font-bold text-xs rounded-full px-2 py-1 flex-shrink-0">pdf-lib</span>
+                        <span data-i18n="pdfLibDesc">pdf-lib (MIT License)</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="bg-green-100 text-green-700 font-bold text-xs rounded-full px-2 py-1 flex-shrink-0">pdf-merger-js</span>
+                        <span data-i18n="pdfMergerDesc">pdf-merger-js (MIT License)</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="bg-gray-100 text-gray-700 font-bold text-xs rounded-full px-2 py-1 flex-shrink-0">Ghostscript</span>
+                        <span data-i18n="ghostscriptDesc">Ghostscript (GNU AGPLv3)</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="pb-6 border-b border-gray-200">
+                <h4 class="text-lg font-bold text-blue-600 mb-2" data-i18n="licensing">التراخيص</h4>
+                <p class="text-gray-600 text-sm" data-i18n="licensingDesc">هذا البرنامج (Shark PDF) مرخص بموجب رخصة GNU AGPLv3، التزاماً بمتطلبات البرامج التي يعتمد عليها.</p>
+            </div>
+        </div>
+        <div class="p-4 border-t border-gray-200 flex-shrink-0 bg-gray-50">
+            <p class="text-center text-sm text-gray-600" data-i18n="licenseText">هذا البرنامج مرخص تحت رخصة AGPL v3 - مفتوح المصدر.</p>
+        </div>
+    </div>
+</div>
+<div id="edit-modal-overlay" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-75 items-center justify-center p-4 z-50 hidden">
+    <div id="edit-modal" class="modal bg-white rounded-2xl w-full max-w-4xl flex flex-col max-h-[90vh] shadow-lg border border-gray-200 overflow-hidden">
+        <div class="relative p-4 border-b border-gray-200 flex justify-between items-center flex-shrink-0">
+            <h3 id="edit-modal-title" class="text-lg font-semibold text-gray-800" data-i18n="editFiles">تعديل الملفات</h3>
+
+            <div class="absolute top-1/2 left-1/2" style="transform: translate(-50%, -50%);">
+                <div class="flex items-center gap-3">
+                    <div id="edit-modal-view-switcher" class="hidden items-center gap-2 bg-gray-100 p-1 rounded-lg">
+                        <button id="edit-modal-grid-view-btn" class="view-btn">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" transform="matrix(-1,0,0,1,0,0)">
+                                <path fill-rule="evenodd" d="M21,20 C21.5522847,20 22,20.4477153 22,21 C22,21.5522847 21.5522847,22 21,22 L3,22 C2.44771525,22 2,21.5522847 2,21 C2,20.4477153 2.44771525,20 3,20 L21,20 Z M19,6 C20.6568542,6 22,7.34314575 22,9 L22,15 C22,16.6568542 20.6568542,18 19,18 L5,18 C3.34314575,18 2,16.6568542 2,15 L2,9 C2,7.34314575 3.34314575,6 5,6 L19,6 Z M19,8 L5,8 C4.44771525,8 4,8.44771525 4,9 L4,15 C4,15.5522847 4.44771525,16 5,16 L19,16 C19.5522847,16 20,15.5522847 20,15 L20,9 C20,8.44771525 19.5522847,8 19,8 Z M21,2 C21.5522847,2 22,2.44771525 22,3 C22,3.55228475 21.5522847,4 21,4 L3,4 C2.44771525,4 2,3.55228475 2,3 C2,2.44771525 2.44771525,2 3,2 L21,2 Z"></path>
+                            </svg>
+                        </button>
+                        <button id="edit-modal-list-view-btn" class="view-btn" title="عرض القائمة">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" style="transform: scaleX(-1);"><path d="M4.25 4A2.25 2.25 0 0 0 2 6.25v2.5A2.25 2.25 0 0 0 4.25 11h2.5A2.25 2.25 0 0 0 9 8.75v-2.5A2.25 2.25 0 0 0 6.75 4h-2.5ZM3.5 6.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-2.5ZM11.25 5a.75.75 0 0 0 0 1.5h10a.75.75 0 0 0 0-1.5h-10Zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Zm-7 5A2.25 2.25 0 0 0 2 15.25v2.5A2.25 2.25 0 0 0 4.25 20h2.5A2.25 2.25 0 0 0 9 17.75v-2.5A2.25 2.25 0 0 0 6.75 13h-2.5Zm-.75 2.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-2.5ZM11.25 14a.75.75 0 0 0 0 1.5h10a.75.75 0 0 0 0-1.5h-10Zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Z"></path></svg>
+                        </button>
+                        <span class="text-sm font-semibold text-gray-600 mr-2" data-i18n="reorder">ترتيب</span>
+                    </div>
+                    <div id="page-nav-controls" class="hidden flex flex-row items-center gap-2 bg-gray-100 p-1 rounded-lg">
+                        <button id="prev-page-btn" class="p-1.5 hover:bg-gray-300 bg-gray-200 rounded transition-colors" data-i18n-title="prevPage" title="الصفحة السابقة">
+                            <svg class="w-5 h-5 text-gray-700" viewBox="0 0 24 24" fill="currentColor"><path d="M9.29 15.29 13.59 11l-4.3-4.29 1.41-1.41L16.41 12l-4.7 4.7-1.42-1.41z"></path></svg>
+                        </button>
+                        <div class="flex flex-row items-center text-xs font-semibold">
+                            <input type="text" id="current-page-input" class="w-8 text-center p-0.5 bg-white border border-gray-300 rounded text-xs">
+                            <span class="mx-1 text-gray-500">/</span>
+                            <span id="total-pages-span" class="min-w-[1rem]">1</span>
+                        </div>
+                        <button id="next-page-btn" class="p-1.5 hover:bg-gray-300 bg-gray-200 rounded transition-colors" data-i18n-title="nextPage" title="الصفحة التالية">
+                            <svg class="w-5 h-5 text-gray-700" viewBox="0 0 24 24" fill="currentColor"><path d="m14.71 15.29-4.3-4.29 4.3-4.29-1.42-1.41L8.59 12l4.7 4.7 1.42-1.41z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <button id="close-edit-modal-btn" class="text-gray-400 hover:text-gray-800 text-3xl transition-colors">&times;</button>
+        </div>
+        <div class="p-6 overflow-y-auto flex-grow bg-gray-100">
+            <div id="edit-view-container" class="w-full h-full relative">
+                <div id="rotate-view" class="h-full flex items-center justify-center">
+                    <div id="rotate-preview-container" class="relative w-[400px] h-[500px] overflow-auto bg-gray-200 rounded-md flex items-center justify-center">
+                        <canvas id="rotate-canvas"></canvas>
+                        <div id="rotate-loader" class="loader absolute top-1/2 left-1/2 -mt-3 -ml-3 hidden" style="width: 30px; height: 30px;"></div>
+                    </div>
+                </div>
+                <div id="order-view" class="hidden h-full">
+                    <ul id="order-file-list" class="space-y-2 h-full overflow-y-auto"></ul>
+                </div>
+            </div>
+        </div>
+        <div class="p-4 border-t border-gray-200 flex-shrink-0 bg-gray-50 flex items-center justify-between gap-4 flex-wrap">
+            <div id="rotate-controls" class="flex items-center gap-2">
+                <button id="rotate-left-btn" class="btn btn-secondary" data-i18n-title="rotateLeft" title="تدوير لليسار">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13,3A9,9,0,0,0,4.91,8.08l-1-2.45a1,1,0,0,0-1.86.74l2,5a1,1,0,0,0,.86.62H5l.11,0a1.32,1.32,0,0,0,.26-.05l.15-.06,4.85-1.94a1,1,0,0,0-.74-1.86L6.54,9.31a7,7,0,1,1,1.21,7.32,1,1,0,0,0-1.41-.09A1,1,0,0,0,6.25,18,9,9,0,1,0,13,3Z"></path></svg>
+                </button>
+                <button id="rotate-right-btn" class="btn btn-secondary" data-i18n-title="rotateRight" title="تدوير لليمين">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21.37,5.07a1,1,0,0,0-1.3.56l-1,2.45A9,9,0,1,0,17.75,18a1,1,0,0,0-.09-1.41,1,1,0,0,0-1.41.09,7,7,0,1,1,1.21-7.32L14.37,8.07a1,1,0,1,0-.74,1.86l4.84,1.94.16.06a1.32,1.32,0,0,0,.26.05L19,12h.07a1,1,0,0,0,.86-.62l2-5A1,1,0,0,0,21.37,5.07Z"></path></svg>
+                </button>
+                <button id="zoom-out-btn" class="btn btn-secondary" data-i18n-title="zoomOut" title="تصغير">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path></svg>
+                </button>
+                <button id="zoom-in-btn" class="btn btn-secondary" data-i18n-title="zoomIn" title="تكبير">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
+                </button>
+            </div>
+            <button id="edit-save-btn" class="btn btn-primary flex items-center gap-2 whitespace-nowrap">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <span data-i18n="saveChanges">حفظ التغييرات</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Welcome Modal -->
+<div id="welcome-modal-overlay" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-75 items-center justify-center p-4 z-50 hidden">
+    <div id="welcome-modal" class="modal bg-white rounded-2xl w-[480px] max-w-[90vw] flex flex-col shadow-2xl border border-gray-200 overflow-hidden">
+        <div class="p-6 border-b border-blue-700 flex justify-between items-center flex-shrink-0 bg-gradient-to-r from-blue-800 to-blue-700">
+            <h2 class="text-2xl font-bold text-white mx-auto" data-i18n="welcomeTitle">مرحباً بك في Shark PDF</h2>
+            <button id="close-welcome-btn" class="text-white hover:text-gray-200 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="p-8 flex-1 overflow-y-auto">
+            <p class="text-lg text-gray-700 text-center mb-6" data-i18n="welcomeMessage">اختر حجم النافذة المناسب لشاشتك</p>
+            
+            <div class="flex gap-4 justify-center mb-6">
+                <button id="welcome-compact-btn" class="flex-1 max-w-[180px] py-6 px-4 border-2 border-gray-300 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 flex flex-col items-center gap-3 group">
+                    <svg class="w-12 h-12 text-gray-600 group-hover:text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="18" height="18" rx="2" stroke-width="2"/>
+                        <path d="M9 3v18M15 3v18M3 9h18M3 15h18" stroke-width="2"/>
+                    </svg>
+                    <span class="font-semibold text-gray-700 group-hover:text-blue-600" data-i18n="compactSize">صغير</span>
+                </button>
+                
+                <button id="welcome-large-btn" class="flex-1 max-w-[180px] py-6 px-4 border-2 border-gray-300 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 flex flex-col items-center gap-3 group">
+                    <svg class="w-12 h-12 text-gray-600 group-hover:text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <rect x="2" y="2" width="20" height="20" rx="2" stroke-width="2"/>
+                        <path d="M8 2v20M16 2v20M2 8h20M2 16h20" stroke-width="2"/>
+                    </svg>
+                    <span class="font-semibold text-gray-700 group-hover:text-blue-600" data-i18n="largeSize">كبير</span>
+                </button>
+            </div>
+            
+            <p class="text-sm text-gray-500 text-center mb-6" data-i18n="welcomeNote">يمكنك تغيير الحجم لاحقاً من الإعدادات</p>
+            
+            <label class="flex items-center justify-center gap-2 cursor-pointer text-gray-600 hover:text-gray-800 mb-6">
+                <input type="checkbox" id="dont-show-welcome" class="form-checkbox w-4 h-4 text-blue-600 rounded">
+                <span class="text-sm" data-i18n="dontShowAgain">لا تظهر هذه الرسالة مرة أخرى</span>
+            </label>
+            
+            <div class="flex justify-center gap-4">
+                <button id="skip-welcome-btn" class="btn btn-secondary px-8" data-i18n="cancel">إلغاء</button>
+                <button id="apply-welcome-btn" class="btn btn-primary px-8" data-i18n="ok">موافق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update Modal -->
+<div id="update-modal-overlay" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-75 items-center justify-center p-4 z-50 hidden">
+    <div id="update-modal" class="modal bg-white rounded-2xl w-[480px] max-w-[90vw] flex flex-col shadow-2xl border border-gray-200 overflow-hidden">
+        <div class="p-6 border-b border-blue-700 flex justify-between items-center flex-shrink-0 bg-gradient-to-r from-blue-800 to-blue-700">
+            <div class="flex items-center gap-3">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                <h3 class="text-xl font-bold text-white" data-i18n="updateAvailableTitle">تحديث جديد متوفر</h3>
+            </div>
+            <button id="close-update-modal-btn" class="text-blue-200 hover:text-white text-4xl transition-colors leading-none">&times;</button>
+        </div>
+        <div class="p-8 flex-1 overflow-y-auto">
+            <p id="update-modal-msg" class="text-lg text-gray-700 text-center mb-8" data-i18n="updateAvailableMsg">يتوفر إصدار جديد. هل ترغب في تحميله الآن؟</p>
+            
+            <div class="flex justify-center gap-4 mb-6">
+                <button id="update-later-btn" class="btn btn-secondary px-8" data-i18n="remindLater">لاحقاً</button>
+                <button id="update-download-btn" class="btn btn-primary px-8" data-i18n="downloadNow">تحميل الآن</button>
+            </div>
+
+            <label class="flex items-center justify-center gap-2 cursor-pointer text-gray-600 hover:text-gray-800">
+                <input type="checkbox" id="skip-version-checkbox" class="form-checkbox w-4 h-4 text-blue-600 rounded">
+                <span class="text-sm" data-i18n="skipVersion">لا تذكرني بهذا الإصدار مرة أخرى</span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- What's New Modal -->
+<div id="whats-new-modal-overlay" class="modal-overlay fixed inset-0 bg-gray-900 bg-opacity-75 items-center justify-center p-4 z-50 hidden">
+    <div id="whats-new-modal" class="modal bg-white rounded-2xl w-[480px] max-w-[90vw] flex flex-col shadow-2xl border border-gray-200 overflow-hidden">
+        <div class="p-6 border-b border-blue-700 flex justify-between items-center flex-shrink-0 bg-gradient-to-r from-blue-800 to-blue-700">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🎉</span>
+                <h3 class="text-xl font-bold text-white" data-i18n="whatsNewTitle">ما الجديد في هذا التحديث؟</h3>
+            </div>
+            <button id="close-whats-new-modal-btn" class="text-blue-200 hover:text-white text-4xl transition-colors leading-none">&times;</button>
+        </div>
+        <div class="p-8 flex-1 overflow-y-auto">
+            <p id="whats-new-header" class="text-lg text-gray-800 mb-6 font-semibold" data-i18n="whatsNewHeader">أبرز الميزات الجديدة في الإصدار {version}:</p>
+            <ul class="list-disc list-inside space-y-3 text-gray-700 text-base">
+                <li data-i18n="whatsNewFeature1">نظام اختيار اللغة في المثبت (Installer).</li>
+                <li data-i18n="whatsNewFeature2">دعم كامل للغتين العربية والإنجليزية في واجهة التطبيق.</li>
+                <li data-i18n="whatsNewFeature3">تحسينات كبيرة في الأمان والأداء.</li>
+                <li data-i18n="whatsNewFeature4">إضافة نافذة "ما الجديد" لإعلامك بالتحديثات المستقبلية!</li>
+            </ul>
+        </div>
+        <div class="p-4 border-t border-gray-200 bg-gray-50 flex justify-center">
+            <button id="understand-whats-new-btn" class="btn btn-primary px-8" data-i18n="whatsNewUnderstand">
+                رائع! فهمت
+            </button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

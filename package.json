@@ -1,0 +1,99 @@
+{
+  "name": "shark-pdf",
+  "version": "1.2.0",
+  "description": "🦈 Comprehensive desktop tool for PDF processing without internet connection | أداة سطح مكتب شاملة لمعالجة ملفات PDF بدون إنترنت",
+  "main": "main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sagheerys/shark-pdf.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sagheerys/shark-pdf/issues"
+  },
+  "homepage": "https://github.com/sagheerys/shark-pdf#readme",
+  "keywords": [
+    "pdf",
+    "pdf-tools",
+    "electron",
+    "arabic",
+    "bilingual",
+    "offline",
+    "privacy",
+    "compression",
+    "merge",
+    "convert",
+    "ghostscript",
+    "desktop-app",
+    "windows"
+  ],
+  "scripts": {
+    "start": "electron . --disable-gpu --no-sandbox",
+    "build": "npm run build:css && electron-builder",
+    "build:css": "tailwindcss -i ./src/input.css -o ./style.css && node fix-css.js"
+  },
+  "author": "Yasir Sagheer",
+  "license": "AGPL-3.0",
+  "devDependencies": {
+    "autoprefixer": "^10.4.19",
+    "electron": "^22.3.27",
+    "electron-builder": "^24.0.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.3"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2",
+    "pdf-lib": "^1.17.1",
+    "pdf-merger-js": "^4.3.0"
+  },
+  "build": {
+    "appId": "com.yasser.sharkpdf",
+    "productName": "Shark PDF",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "translations.js",
+      "style.css",
+      "fonts/",
+      "icon.ico",
+      "package.json",
+      "build/"
+    ],
+    "extraResources": [
+      {
+        "from": "./bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "./build/libs",
+        "to": "libs",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sagheerys",
+        "repo": "shark-pdf"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "include": "build/installer.nsh",
+      "license": "build/license.txt",
+      "language": "1025"
+    }
+  }
+}

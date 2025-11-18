@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.bak
+*.old
+*~
+
+# Installer temporary files
+build/installer-clean.nsh
+build/new-installer.nsh
+build/installer_backup.nsh
+
+# Built installers (DON'T upload to GitHub)
+*.exe
+*.exe.blockmap
+win-unpacked/
+builder-debug.yml
+builder-effective-config.yaml
+
+# Large binary files
+bin/
+build/libs/
+
+# Private Developer Documentation (Do not upload)
+SECURITY_AUDIT_FINAL.md
+GITHUB_PUBLISH_GUIDE.md
+FINAL_MATCHING_REPORT.md
+PROJECT_FILES_REGISTRY.md
+VERIFICATION_REPORT.md

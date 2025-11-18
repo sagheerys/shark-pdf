@@ -1,0 +1,70 @@
+﻿========================================
+       ARABIC VERSION | النسخة العربية
+========================================
+
+--------------------------------------------------
+      الترخيص | License
+--------------------------------------------------
+
+Shark PDF مرخص تحت رخصة AGPL v3 - مفتوح المصدر.
+
+حقوق النشر (c) 2025 Yasir Sagheer
+
+هذا البرنامج مجاني: يمكنك إعادة توزيعه و/أو تعديله بموجب شروط
+رخصة GNU Affero General Public License كما نشرتها مؤسسة البرمجيات
+الحرة، سواء الإصدار 3 من الرخصة، أو أي إصدار لاحق.
+
+ملاحظة مهمة: يستخدم هذا التطبيق Ghostscript المرخص تحت AGPL v3،
+لذلك يجب أن يكون التطبيق بأكمله مرخصاً تحت AGPL v3.
+
+للحصول على النص الكامل للرخصة: https://www.gnu.org/licenses/agpl-3.0.html
+
+--------------------------------------------------
+      مكونات إضافية مطلوبة (هام جداً)
+--------------------------------------------------
+
+لتشغيل "Shark PDF" بشكل صحيح، قد تحتاج إلى تثبيت
+"Microsoft Visual C++ Redistributable".
+
+سيقوم المثبت بتثبيت هذا المكون تلقائيًا. هذا المكون ضروري لعمل البرنامج ويوصى به بشدة.
+
+لن يقوم المثبت بإعادة تشغيل جهازك تلقائيًا.
+
+بالنقر على "أوافق"، فإنك توافق على تثبيت البرنامج والمكونات الإضافية الضرورية.
+
+
+========================================
+       ENGLISH VERSION
+========================================
+
+--------------------------------------------------
+      License
+--------------------------------------------------
+
+Shark PDF is licensed under the AGPL v3 License - open source.
+
+Copyright (c) 2025 Yasir Sagheer
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+IMPORTANT NOTE: This application uses Ghostscript which is licensed under
+AGPL v3, therefore this entire application must be licensed under AGPL v3
+to comply with legal requirements.
+
+For the full license text: https://www.gnu.org/licenses/agpl-3.0.html
+
+--------------------------------------------------
+      Additional Required Components (Very Important)
+--------------------------------------------------
+
+To run "Shark PDF" properly, you may need to install
+"Microsoft Visual C++ Redistributable".
+
+The installer will install this component automatically. This component is necessary for the program to work and is highly recommended.
+
+The installer will not restart your computer automatically.
+
+By clicking "I Agree", you agree to install the program and the necessary additional components.

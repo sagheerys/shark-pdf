@@ -1,0 +1,152 @@
+/* 1. Directives for Tailwind */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 2. Custom Font Definitions */
+@layer base {
+    @font-face {
+        font-family: 'Cairo';
+        src: url('../fonts/Cairo-Regular.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+    }
+    @font-face {
+        font-family: 'Cairo';
+        src: url('../fonts/Cairo-SemiBold.ttf') format('truetype');
+        font-weight: 600;
+        font-style: normal;
+    }
+    @font-face {
+        font-family: 'Cairo';
+        src: url('../fonts/Cairo-Bold.ttf') format('truetype');
+        font-weight: 700;
+        font-style: normal;
+    }
+    html, body {
+        font-family: 'Cairo', sans-serif;
+    }
+}
+
+/* 3. Custom Component Classes */
+@layer components {
+    .btn {
+        @apply flex h-12 min-w-[120px] cursor-pointer items-center justify-center rounded-md px-6 text-base font-bold transition-all duration-200;
+    }
+    .btn-primary {
+        @apply bg-primary text-white shadow-md hover:shadow-lg hover:brightness-110;
+    }
+    .btn-secondary {
+        @apply bg-surface-darker text-text-main hover:brightness-95;
+    }
+    .nav-link {
+        @apply flex items-center justify-start gap-3 text-blue-200 font-semibold p-3 rounded-lg transition-colors duration-200 hover:bg-white/10;
+    }
+    .nav-link.active {
+        @apply bg-primary text-white;
+    }
+    .btn-success-action {
+        @apply mt-2 text-sm bg-gray-100 text-gray-800 py-1 px-3 rounded-md hover:bg-gray-200 transition-colors inline-flex items-center justify-center;
+    }
+}
+
+/* 4. Custom Utilities */
+
+button,
+input:where([type='button']),
+input:where([type='reset']),
+input:where([type='submit']) {
+    -webkit-appearance: button !important;
+    appearance: button !important;
+}
+
+[type='search'] {
+    -webkit-appearance: textfield !important;
+    appearance: textfield !important;
+}
+
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+    display: block !important;
+}
+
+@layer utilities {
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        background: #3b82f6; /* primary color */
+        cursor: pointer;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        transition: transform 0.2s ease-in-out;
+    }
+    input[type="range"]:active::-webkit-slider-thumb {
+        transform: scale(1.2);
+    }
+    input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        background: #3b82f6; /* primary color */
+        cursor: pointer;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        transition: transform 0.2s ease-in-out;
+    }
+    input[type="range"]:active::-moz-range-thumb {
+        transform: scale(1.2);
+    }
+    .tool-panel {
+        display: none;
+    }
+    .tool-panel.active {
+        display: block;
+    }
+}
+
+/* أنماط الوضع المضغوط (Compact Mode) */
+body.compact-mode #rotate-preview-container {
+    width: 280px !important;
+    height: 360px !important;
+}
+
+body.compact-mode #page-nav-controls {
+    padding: 0.125rem;
+    gap: 0.25rem;
+}
+
+body.compact-mode #current-page-input {
+    width: 1.5rem;
+    padding: 0.125rem;
+    font-size: 0.625rem;
+}
+
+body.compact-mode #page-nav-controls .flex.items-center {
+    font-size: 0.625rem;
+}
+
+body.compact-mode #page-nav-controls .mx-1 {
+    margin-left: 0.125rem;
+    margin-right: 0.125rem;
+}
+
+/* أزرار التنقل داخل page-nav-controls */
+body.compact-mode #page-nav-controls #next-page-btn,
+body.compact-mode #page-nav-controls #prev-page-btn {
+    padding: 0.25rem;
+}
+
+body.compact-mode #page-nav-controls #next-page-btn svg,
+body.compact-mode #page-nav-controls #prev-page-btn svg {
+    width: 1rem;
+    height: 1rem;
+}

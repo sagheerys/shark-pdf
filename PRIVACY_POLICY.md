@@ -190,9 +190,9 @@ code main.js
 ## 📞 تواصل معنا
 
 إذا كان لديك أي استفسار عن الخصوصية:
-- 📧 البريد الإلكتروني: privacy@shark-pdf.com
-- 🐛 GitHub Issues: [رابط المشروع]
-- 📖 الكود المصدري: [رابط GitHub]
+- 📧 البريد الإلكتروني: sagheer.ys@gmail.com
+-  GitHub Issues: https://github.com/sagheerys/shark-pdf/issues
+- 📖 الكود المصدري: https://github.com/sagheerys/shark-pdf
 
 ---
 
@@ -415,9 +415,9 @@ code main.js
 ## 📞 Contact Us
 
 If you have any questions about privacy:
-- 📧 Email: privacy@shark-pdf.com
-- 🐛 GitHub Issues: [Project Link]
-- 📖 Source Code: [GitHub Link]
+- 📧 Email: sagheer.ys@gmail.com
+- 🐛 GitHub Issues: https://github.com/sagheerys/shark-pdf/issues
+- 📖 Source Code: https://github.com/sagheerys/shark-pdf
 
 ---
 

@@ -16,10 +16,10 @@
 ## ✅ ما نضمنه لك
 
 ### 1. لا اتصال بالإنترنت
-- ✅ التطبيق يعمل بالكامل **بدون إنترنت**
+- ✅ التطبيق يعمل بالكامل **بدون إنترنت** لوظائفه الأساسية
 - ✅ لا يتم إرسال **أي بيانات** إلى أي خادم
 - ✅ كل العمليات تتم **محلياً** على جهازك
-- ✅ لا توجد أي اتصالات خلفية
+- **تنويه هام:** التطبيق لا يتصل بالإنترنت أبداً لأداء وظائفه الرئيسية، **باستثناء** إجراء فحص دوري وآمن لصفحة GitHub Releases للتأكد من وجود تحديثات جديدة. **لا يتم إرسال أي بيانات شخصية أو معلومات ملفات خلال هذا الفحص.**
 
 ### 2. لا تسجيل لملفاتك
 - ✅ **لا نسجل أسماء الملفات** - أبداً
@@ -147,7 +147,7 @@ C:\Users\[User]\AppData\Local\Temp\
 ## ❓ أسئلة شائعة
 
 ### س: هل يتم إرسال ملفاتي إلى الإنترنت؟
-**ج:** لا، أبداً. التطبيق لا يتصل بالإنترنت على الإطلاق.
+**ج:** لا، أبداً. التطبيق لا يتصل بالإنترنت لمعالجة ملفاتك. الاتصال الوحيد هو فحص آمن لوجود تحديثات جديدة من GitHub، ولا يتم إرسال أي بيانات شخصية خلاله.
 
 ### س: هل يحتفظ التطبيق بنسخ من ملفاتي؟
 **ج:** لا، التطبيق ينشئ فقط صور معاينة مؤقتة يتم حذفها فوراً.
@@ -168,8 +168,9 @@ C:\Users\[User]\AppData\Local\Temp\
 
 ## 🔍 كيف تتحقق بنفسك؟
 
-### 1. تحقق من عدم وجود اتصالات إنترنت:
-افتح مراقب الموارد (Resource Monitor) وتحقق من تبويب "Network" - لن تجد التطبيق
+### 1. التحقق من اتصالات التحديث (الخارجية):
+- **الطريقة:** افتح مراقب الموارد (Resource Monitor) وتحقق من تبويب "Network".
+- **النتيجة:** ستجد التطبيق يقوم باتصال صغير ومتقطع بـ (github.com) فقط للتحقق من وجود تحديث. لن تجد أي اتصالات أخرى دائمة أو لإرسال البيانات.
 
 ### 2. تحقق من الملفات المؤقتة:
 ```powershell
@@ -240,10 +241,10 @@ We take your privacy seriously. This application is designed entirely to protect
 ## ✅ What We Guarantee You
 
 ### 1. No Internet Connection
-- ✅ The application works completely **without internet**
+- ✅ The application works completely **without internet** for its core functions
 - ✅ **No data** is sent to any server
 - ✅ All operations are **local** on your device
-- ✅ No background connections exist
+- **Important Note:** The application never connects to the internet for its core functions, **except** to perform a periodic and secure check of the GitHub Releases page for new updates. **No personal data or file information is sent during this check.**
 
 ### 2. No Logging of Your Files
 - ✅ **We don't log file names** - ever
@@ -371,7 +372,7 @@ Files:
 ## ❓ Frequently Asked Questions
 
 ### Q: Are my files sent to the internet?
-**A:** No, never. The application doesn't connect to the internet at all.
+**A:** No, never. The application does not connect to the internet to process your files. The only connection is a secure check for new updates from GitHub, during which no personal data is sent.
 
 ### Q: Does the application keep copies of my files?
 **A:** No, the application only creates temporary preview images that are deleted immediately.
@@ -392,8 +393,9 @@ Files:
 
 ## 🔍 How to Verify Yourself?
 
-### 1. Check for No Internet Connections:
-Open Resource Monitor and check the "Network" tab - you won't find the application there
+### 1. Verification of External (Update) Connections:
+- **Method:** Open Resource Monitor and check the "Network" tab.
+- **Result:** You will find the application making a small, intermittent connection to (github.com) only to check for updates. You will not find any other persistent connections or connections for data transmission.
 
 ### 2. Check Temporary Files:
 ```powershell

@@ -21,7 +21,7 @@ Shark PDF هو تطبيق سطح مكتب قوي ومجاني لمعالجة م�
 ### ✨ لماذا Shark PDF؟
 
 - ✅ **مجاني بالكامل ومفتوح المصدر** - بدون اشتراكات أو رسوم خفية
-- 🔒 **يعمل بدون إنترنت** - خصوصيتك محمية 100%
+- 🔒 **يعمل محلياً (Offline)** - خصوصيتك محمية 100% (باستثناء فحص التحديثات الآمن)
 - 🌐 **لغتان كاملتان** - العربية والإنجليزية مع تبديل سهل
 - 🎨 **واجهة عربية كاملة** - مصمم للمستخدم العربي مع دعم RTL
 - 🛡️ **آمن وموثوق** - نظام شامل لمعالجة الأخطاء
@@ -65,8 +65,8 @@ Shark PDF هو تطبيق سطح مكتب قوي ومجاني لمعالجة م�
 
 ### 🔒 الخصوصية أولاً
 
-#### 🔐 **لا تجسس - لا تتبع - لا إنترنت**
-- ✅ **يعمل بدون إنترنت 100%** - كل شيء محلي على جهازك
+#### 🔐 **لا تجسس - لا تتبع - لا اتصال بالإنترنت للوظائف الأساسية**
+- ✅ **يعمل بدون إنترنت 100% للوظائف الأساسية** - كل شيء محلي على جهازك
 - ✅ **لا تسجيل لأسماء الملفات** - خصوصيتك محمية
 - ✅ **لا تسجيل لمسارات الملفات** - معلوماتك آمنة
 - ✅ **تسجيل الأخطاء معطّل افتراضياً** - أنت تتحكم
@@ -437,7 +437,7 @@ Shark PDF is a powerful and free desktop application for processing PDF files wi
 ### ✨ Why Shark PDF?
 
 - ✅ **Completely free and open source** - no subscriptions or hidden fees
-- 🔒 **Works without internet** - your privacy is 100% protected
+- 🔒 **Works locally (Offline)** - 100% protected privacy (except for secure update checks)
 - 🌐 **Two complete languages** - Arabic and English with easy switching
 - 🎨 **Complete Arabic interface** - designed for Arabic users with full RTL support
 - 🛡️ **Safe and reliable** - comprehensive error handling system
@@ -481,8 +481,8 @@ Shark PDF is a powerful and free desktop application for processing PDF files wi
 
 ### 🔒 Privacy First
 
-#### 🔐 **No Spying - No Tracking - No Internet**
-- ✅ **100% works without internet** - everything is local on your device
+#### 🔐 **No Spying - No Tracking - No Internet Connection for Core Functions**
+- ✅ **100% works without internet for core functions** - everything is local on your device
 - ✅ **No logging of file names** - your privacy is protected
 - ✅ **No logging of file paths** - your information is safe
 - ✅ **Error logging disabled by default** - you are in control
